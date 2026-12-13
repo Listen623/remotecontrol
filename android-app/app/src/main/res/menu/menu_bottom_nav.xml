@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 底部选项卡栏的菜单：只在这里声明一次，不在代码里 inflateMenu / getMenu().add()。 -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/tab_devices"
+        android:icon="@drawable/ic_tab_devices"
+        android:title="@string/tab_devices" />
+
+    <item
+        android:id="@+id/tab_mine"
+        android:icon="@drawable/ic_tab_mine"
+        android:title="@string/tab_mine" />
+
+</menu>

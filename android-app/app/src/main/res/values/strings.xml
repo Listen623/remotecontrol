@@ -1,3 +1,10 @@
 <resources>
     <string name="app_name">RemoteControl</string>
+
+    <!-- 底部选项卡栏 -->
+    <string name="tab_devices">我的设备</string>
+    <string name="tab_mine">我的</string>
+    <!-- 内容区占位文字（本任务不做真实业务页面） -->
+    <string name="content_devices">我的设备</string>
+    <string name="content_mine">我的</string>
 </resources>

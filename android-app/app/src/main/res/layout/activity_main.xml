@@ -1,7 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 空白占位页：不做任何 UX。后续远程画面（SurfaceView / TextureView）直接挂在这个容器里。 -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 主界面骨架：内容区占满剩余高度，底部是常驻选项卡栏。
+     内容区必须 layout_height=0dp + layout_weight=1，否则底部栏会浮在内容之上
+     （验收标准要求内容区被压缩而不是被遮挡）。
+     后续远程画面（SurfaceView / TextureView）挂在 id=content 这个 FrameLayout 里。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/white" />
+    android:background="@android:color/white"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <TextView
+            android:id="@+id/content_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="@string/content_devices"
+            android:textColor="@android:color/darker_gray"
+            android:textSize="16sp" />
+    </FrameLayout>
+
+    <!-- 顶部分割线：Material 组件没有顶部边框属性，elevation=0 之后靠这条 1dp View 分隔 -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/tab_divider" />
+
+    <!-- M3 主题会给 BottomNavigationView 加 surface 着色、阴影、胶囊选中背景和紫色 tint，
+         这里逐个压掉，只保留「白底 + 图标在上文字在下 + 蓝/灰选中态」。
+         saveEnabled=false：本任务不持久化选中状态，旋转屏幕后要回到默认项。 -->
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/tab_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@android:color/white"
+        android:saveEnabled="false"
+        app:backgroundTint="@android:color/white"
+        app:elevation="0dp"
+        app:itemActiveIndicatorStyle="@null"
+        app:itemIconTint="@color/tab_item_tint"
+        app:itemRippleColor="@android:color/transparent"
+        app:itemTextColor="@color/tab_item_tint"
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/menu_bottom_nav" />
+</LinearLayout>

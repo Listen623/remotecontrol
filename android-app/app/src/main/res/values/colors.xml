@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#1F2933</color>
+
+    <!-- 底部选项卡栏：选中蓝 / 未选中灰 / 顶部分割线 -->
+    <color name="tab_selected">#2563EB</color>
+    <color name="tab_unselected">#9AA0A6</color>
+    <color name="tab_divider">#E5E7EB</color>
 </resources>

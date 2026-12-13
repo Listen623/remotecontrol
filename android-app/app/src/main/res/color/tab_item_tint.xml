@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 选项卡图标/文字的颜色选择器：选中为品牌蓝，未选中为灰。 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/tab_selected" android:state_checked="true" />
+    <item android:color="@color/tab_unselected" />
+</selector>
