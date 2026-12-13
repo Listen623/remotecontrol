@@ -1,6 +1,6 @@
 # remotecontrol
 
-Android 手机远程控制 Windows 电脑。
+Android 手机远程控制 Windows电脑。
 
 ## 目录
 
