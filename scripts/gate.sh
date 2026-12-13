@@ -71,7 +71,8 @@ record() {
 case "$STAGE" in
   build)
     run_gradle assembleDebug > "$LOG" 2>&1
-    record $?
+    code=$?
+    record "$code"
     ;;
   test)
     # 没有测试用例时 Gradle 也返回 0，这里额外记录用例数
@@ -85,7 +86,8 @@ case "$STAGE" in
     ;;
   lint)
     run_gradle lintDebug > "$LOG" 2>&1
-    record $?
+    code=$?
+    record "$code"
     ;;
   verify)
     # 只校验 build 阶段的产物 + 真机安装；不重跑编译
@@ -110,7 +112,8 @@ case "$STAGE" in
     if [ -n "${ADB_DEVICE:-}" ]; then
       echo "== LIVE-VERIFY: installDebug -> $ADB_DEVICE" >> "$LOG"
       ( cd "$APP_DIR" && ./gradlew installDebug --console=plain ) >> "$LOG" 2>&1
-      if [ $? -ne 0 ]; then
+      rc=$?
+      if [ "$rc" -ne 0 ]; then
         echo "LIVE-VERIFY: FAILED (installDebug 未成功，见上方输出)" >> "$LOG"
         echo 1 > "$STATUS"
         echo "FAIL: verify（真机安装失败，见 $LOG）"

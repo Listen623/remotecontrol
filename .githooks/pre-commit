@@ -1,12 +1,21 @@
 #!/bin/sh
 # git pre-commit 钩子：提交前 AI 代码审查
-# 安装：把本文件放到仓库 <repo>/.githooks/pre-commit 并 chmod +x，
-#       然后执行 git config core.hooksPath .githooks
+# 安装：git config core.hooksPath .githooks
 #
 # 注意：Git for Windows 下钩子由 Git Bash 执行，路径用 POSIX 风格。
+# 主脚本只保留一份在 ai-git-hook/ai_review.py，本目录不再放副本——
+# 两份副本会各自漂移，改 bug 必然漏一处。
 
-# 解释器与主脚本放在同一目录，方便整体移动
 HOOK_DIR=$(cd "$(dirname "$0")" && pwd)
+SCRIPT="$HOOK_DIR/../ai-git-hook/ai_review.py"
+if [ ! -f "$SCRIPT" ]; then
+  # 兜底：本目录被单独拷走时，看有没有自带脚本
+  SCRIPT="$HOOK_DIR/ai_review.py"
+fi
+if [ ! -f "$SCRIPT" ]; then
+  echo "· 未找到 ai_review.py，跳过 AI 审查" >&2
+  exit 0
+fi
 
 PY=$(command -v python3 || command -v python || true)
 if [ -z "$PY" ]; then
@@ -15,4 +24,4 @@ if [ -z "$PY" ]; then
 fi
 
 # 退出码语义由 ai_review.py 决定：0 放行、1 拦截
-exec "$PY" "$HOOK_DIR/ai_review.py" "$@"
+exec "$PY" "$SCRIPT" "$@"

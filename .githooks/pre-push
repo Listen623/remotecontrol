@@ -1,0 +1,25 @@
+#!/bin/sh
+# git pre-push 钩子：推送前 AI 代码审查（整批 commit 一起看）
+# 安装：git config core.hooksPath .githooks
+#
+# git 会通过 stdin 传入 <local_ref> <local_sha> <remote_ref> <remote_sha>，
+# 这里不做处理，原样交给 python 解析。
+# 主脚本只保留一份在 ai-git-hook/ai_review.py，本目录不再放副本。
+
+HOOK_DIR=$(cd "$(dirname "$0")" && pwd)
+SCRIPT="$HOOK_DIR/../ai-git-hook/ai_review.py"
+if [ ! -f "$SCRIPT" ]; then
+  SCRIPT="$HOOK_DIR/ai_review.py"
+fi
+if [ ! -f "$SCRIPT" ]; then
+  echo "· 未找到 ai_review.py，跳过 AI 审查" >&2
+  exit 0
+fi
+
+PY=$(command -v python3 || command -v python || true)
+if [ -z "$PY" ]; then
+  echo "· 未找到 python，跳过 AI 审查" >&2
+  exit 0
+fi
+
+exec "$PY" "$SCRIPT" --push "$@"

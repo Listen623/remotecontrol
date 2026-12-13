@@ -3,6 +3,12 @@
 *.py      text eol=lf
 *.md      text eol=lf
 .gitignore text eol=lf
+.gitattributes text eol=lf
+
+# git 钩子是无扩展名脚本，必须按文本处理并强制 LF，否则 shebang 直接失效
+.githooks/* text eol=lf
+ai-git-hook/* text eol=lf
+
 *.bat     text eol=crlf
 
 # 二进制不要做行尾转换

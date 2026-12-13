@@ -29,10 +29,15 @@ usage() {
 REPO=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "ERROR: 不在 git 仓库内"; exit 2; }
 STATE="$TASK_DIR/review-guard.sha"
 
+# 排除 .workbuddy/：那是流程自身的产物目录（技能、记忆、任务目录），不是被审对象。
+# 必须用 pathspec 排除，不能靠 grep 过滤输出 —— git diff HEAD 的输出里只有 hunk 内容，
+# 不含文件路径行，grep 一个字符都拦不住；.workbuddy/ 入库后改一次技能就会让指纹变化。
+EXCLUDES=(':(exclude).workbuddy')
+
 fingerprint() {
   {
-    git -C "$REPO" status --porcelain 2>/dev/null | grep -v '\.workbuddy/' || true
-    git -C "$REPO" diff HEAD 2>/dev/null || true
+    git -C "$REPO" status --porcelain -- . "${EXCLUDES[@]}" 2>/dev/null || true
+    git -C "$REPO" diff HEAD -- . "${EXCLUDES[@]}" 2>/dev/null || true
   } | sha256sum | cut -d' ' -f1
 }
 
@@ -53,7 +58,7 @@ case "$MODE" in
     echo "CHANGED: 审查期间工作区被改动，本次审查作废"
     echo "  before=$was"
     echo "  after =$now"
-    git -C "$REPO" status --porcelain | grep -v '\.workbuddy/' | head -20
+    git -C "$REPO" status --porcelain -- . "${EXCLUDES[@]}" | head -20
     exit 1
     ;;
   *)

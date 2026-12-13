@@ -88,9 +88,12 @@ line 不确定就填 0；没有对应项就给空数组。
 """
 
 # skill 引擎的结构化输出契约：claude 会把它放进 structured_output 字段
+# 字段是 code-review 技能输出格式与钩子自有格式的并集，两边都能通过：
+# 技能给 verdict/blocking/warnings/scope_drift，blocking 条目还带 repro/expected_failure。
 SKILL_SCHEMA = {
     "type": "object",
     "properties": {
+        "verdict": {"type": "string"},
         "blocking": {
             "type": "array",
             "items": {
@@ -100,6 +103,9 @@ SKILL_SCHEMA = {
                     "line": {"type": "integer"},
                     "issue": {"type": "string"},
                     "fix": {"type": "string"},
+                    "why_blocking": {"type": "string"},
+                    "repro": {"type": "string"},
+                    "expected_failure": {"type": "string"},
                 },
                 "required": ["file", "issue"],
             },
@@ -110,18 +116,21 @@ SKILL_SCHEMA = {
                 "type": "object",
                 "properties": {
                     "file": {"type": "string"},
+                    "line": {"type": "integer"},
                     "issue": {"type": "string"},
+                    "bucket": {"type": "string"},
                 },
                 "required": ["file", "issue"],
             },
         },
+        "scope_drift": {"type": "string"},
         "summary": {"type": "string"},
     },
-    "required": ["blocking", "summary"],
+    "required": ["blocking"],
     "additionalProperties": False,
 }
 
-VERDICT_RE = re.compile(r"VERDICT\s*[:：]\s*(PASS|FAIL)", re.IGNORECASE)
+VERDICT_RE = re.compile(r"VERDICT\s*[:：]\s*(PASS|BLOCK|FAIL)", re.IGNORECASE)
 
 
 def git(*args: str, cwd: Path, check: bool = True) -> str:
@@ -318,9 +327,13 @@ def _fallback_verdict(text: str) -> dict:
         pass
     m = VERDICT_RE.search(text)
     if m:
-        ok = m.group(1).upper() == "PASS"
-        return {"blocking": [] if ok else [{"file": "?", "issue": text.strip()[:500]}],
-                "warnings": [], "summary": "由 VERDICT 标记得出"}
+        verdict = m.group(1).upper()
+        if verdict == "PASS":
+            return {"blocking": [], "warnings": [], "summary": "由 VERDICT PASS 得出"}
+        # BLOCK / FAIL：技能已经判了不通过，哪怕拿不到明细也必须拦住，不能降级放行
+        return {"blocking": [{"file": "?", "issue": text.strip()[:500]}],
+                "warnings": [],
+                "summary": f"由 VERDICT {verdict} 得出（未解析到明细，原文见上方）"}
     raise ValueError("skill 未返回可解析的结论")
 
 
@@ -493,6 +506,16 @@ def main() -> int:
     blocking = result.get("blocking") or []
     warnings = result.get("warnings") or []
     summary = result.get("summary", "")
+
+    # verdict 与 blocking 自相矛盾时按严处理：技能已经判了不通过，不能因为明细没写全就放行
+    verdict = str(result.get("verdict", "")).strip().upper()
+    if verdict in ("BLOCK", "FAIL") and not blocking:
+        blocking = [{"file": "?", "issue": f"审查判了 {verdict} 但 blocking 为空，"
+                                           f"请人工确认（原文：{summary or '见上方输出'}）"}]
+
+    # 越界改动本身就是阻断项，钩子侧也要认，不能只靠技能自述
+    if str(result.get("scope_drift", "")).strip():
+        blocking = list(blocking) + [{"file": "?", "issue": f"越界改动：{result['scope_drift']}"}]
 
     if summary:
         print(f"\n  AI 结论：{summary}")
