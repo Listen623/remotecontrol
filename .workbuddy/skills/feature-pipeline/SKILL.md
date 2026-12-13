@@ -22,7 +22,7 @@ description: 五阶段功能开发流水线：摸底 → 设计 → 开发 → �
 
 1. **编排只在你这一层**。子 agent 没有 Agent 工具；你一次只推进一步。
 2. **设计与裁决不外派**。子 agent 只写代码。它在 `dev.md` 里提的设计建议是**意见**，不许回写 `03-design.md`。
-3. **交接零共享**。状态全走 `$TASK_DIR` 里的文件，不靠「上一轮对话」。路径一律绝对。
+3. **交接零共享**。状态全走 `$TASK_DIR` 里的文件，不靠「上一轮对话」。路径一律绝对。但**审查子代理不写盘**——它跑在只读模式，结论走返回值，由你用 `save-review.py` 落盘；别让它"顺便"写文件，那是它唯一做不到的事。
 4. **契约只给路径**。派活第一行永远是 `Read <abs>/<契约> before anything else.`——开发读 `agents/developer.md`，审查读 `.workbuddy/skills/code-review/SKILL.md`。不内联正文（抄一份就必然出现两份副本）。
 5. **摸底不设计，设计不写码**。阶段 1 只描述现状与约束，阶段 2 才做取舍，阶段 3 才动文件。三者混进一轮，等于没有设计。
 6. **跳过必须留痕**。小改动可以跳设计，但 `03-design.md` 里必须有一行 `architect skipped: <理由>`；任务卡检查点不适用写 `n/a`。静默跳过就是把设计决策折进了实现。
@@ -47,7 +47,8 @@ dev.md           开发交接（developer 写）
 dev.diff         改动全文（make-diff.sh 生成）
 dev.files.txt    改动文件清单
 dev.meta.txt     行数与截断标记
-review-<slug>.json 每个模型一份原始结论（审查子代理写）
+review-<slug>.json 每个模型一份原始结论（编排层从返回值落盘）
+raw-<slug>.txt   审查子代理的返回原文（落盘前留档，出问题照它复算）
 review.json      合并后的最终结论（merge-reviews.py 写）
 review-guard.sha 审查前后快照指纹
 build/test/lint/verify .log 与 .status
@@ -157,7 +158,7 @@ bash scripts/make-diff.sh "$TASK_DIR"
 
 ## 阶段 4 — 审查（派只读子代理，模型由 models.md 决定）
 
-模型只能靠 spawn 传参，所以这一步**不能自己审**。你只做三件事：派活、合并、裁决。
+模型只能靠 spawn 传参，所以这一步**不能自己审**。你只做四件事：派活、落盘、合并、裁决。
 
 1. 先打快照：
 
@@ -165,7 +166,12 @@ bash scripts/make-diff.sh "$TASK_DIR"
 bash scripts/review-guard.sh snapshot "$TASK_DIR"
 ```
 
-2. 读 `models.md` 的 `审查:` 行。值有几项就派几个子代理，**在一条消息里全部发出**：
+2. 读 `models.md` 的 `审查:` 行。值有几项就派几个子代理，**在一条消息里全部发出**。
+   派之前先清掉上一轮的结论，否则重审时旧文件会被一起合并：
+
+```bash
+rm -f "$TASK_DIR"/review-*.json "$TASK_DIR"/review-*.json.invalid
+```
 
 ```
 Read <abs>/.workbuddy/skills/code-review/SKILL.md before anything else.
@@ -175,13 +181,25 @@ Read <abs>/.workbuddy/skills/code-review/SKILL.md before anything else.
 设计定稿：<abs>/03-design.md
 改动全文：<abs>/dev.diff
 改动文件清单：<abs>/dev.files.txt
-结论写入：<abs>/review-<slug>.json
+
+结论：以 ```json 代码块放在返回内容里，最后加一行 VERDICT。
+不要写文件（你跑在只读模式，写盘会失败）。
 ```
 
 `mode: "plan"`（机制只读）；`model` 取配置里对应的那一项，写 `inherit` 就不传。
 **不传**：developer 的返回内容、你的判断、上一轮审查结论。
+**不传写入路径**：它写不了，也不该写——落盘是你的活。
 
-3. 合并多份结论，再判定：
+3. **把每份返回值落盘**（每个子代理一次；顺序做，别攒到最后）：
+
+```
+Write <abs>/raw-<slug>.txt        ← 该子代理返回的原文，一字不改
+python3 scripts/save-review.py "<abs>/raw-<slug>.txt" -o "<abs>/review-<slug>.json"
+```
+
+`save-review.py` 从返回文本里抽出第一个含 `blocking` 的 JSON（容忍 ```` ```json ```` 围栏和前后散文），规范化写出，然后立刻调判定器：退出 0/1 = 落盘成功（1 只是该模型判 BLOCK），**2 = INVALID** → 重派一次这个模型的审查，不要手工补 JSON。INVALID 的文件会被自动改名成 `.json.invalid`，不进下面的合并。
+
+4. 合并多份结论，再判定：
 
 ```bash
 python3 scripts/merge-reviews.py "$TASK_DIR"/review-*.json -o "$TASK_DIR/review.json"

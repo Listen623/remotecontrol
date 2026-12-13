@@ -3,6 +3,7 @@
 """审查结论的确定性判定器
 
 用法：python scripts/parse-review.py <review.json>
+      cat x.json | python scripts/parse-review.py -     # 从 stdin 读，供审查员不落盘自检
 
 退出码：
   0  PASS   —— 可进入编译阶段
@@ -33,13 +34,19 @@ def main() -> int:
     if len(sys.argv) < 2:
         return die("缺少参数，用法：parse-review.py <review.json>")
 
-    path = Path(sys.argv[1])
-    if not path.is_file():
-        return die(f"审查结论文件不存在：{path}")
+    path = sys.argv[1]
+    if path == "-":
+        raw = sys.stdin.read().strip()
+        label = "<stdin>"
+    else:
+        p = Path(path)
+        if not p.is_file():
+            return die(f"审查结论文件不存在：{p}")
+        raw = p.read_text(encoding="utf-8", errors="replace").strip()
+        label = str(p)
 
-    raw = path.read_text(encoding="utf-8", errors="replace").strip()
     if not raw:
-        return die("审查结论为空")
+        return die(f"审查结论为空：{label}")
 
     # 容错：模型有时会包一层 ```json
     if raw.startswith("```"):

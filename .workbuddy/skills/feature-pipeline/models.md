@@ -20,8 +20,8 @@
 审查: reasoning, lite
 ```
 
-值有几项，阶段 4 就在**同一条消息里**派几个子代理，各写一份
-`review-<slug>.json`，再由 `scripts/merge-reviews.py` 合并成 `review.json`：
+值有几项，阶段 4 就在**同一条消息里**派几个子代理，各回一份结论，
+编排层用 `scripts/save-review.py` 逐份落盘成 `review-<slug>.json`，再由 `scripts/merge-reviews.py` 合并成 `review.json`：
 
 | 情况 | 合并结果 |
 |---|---|

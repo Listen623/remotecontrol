@@ -18,7 +18,7 @@ description: 代码审查技能。只读不改，把一次代码改动按固定�
 
 ## 铁律
 
-1. **只读**。不改任何文件，不跑构建，不给"我帮你修"的补丁。你产出的是结论，不是代码。
+1. **只读，连结论也不写盘**。不改任何文件，不跑构建，不给"我帮你修"的补丁。**也不写结论文件**——你跑在 `mode: "plan"` 下，写盘会直接失败；结论放在返回内容里，编排层负责落盘。你产出的是结论，不是代码，也不是文件。
 2. **必须读完整文件**。只看 diff 片段会误判上下文 —— 被删的那行可能是别处依赖的，新增的判空可能上游已经保证了。改动涉及的每个文件都用 Read 通读。
 3. **每条问题必须可定位**。给 `文件:行号`，并说清"会导致什么后果"。说不出后果的，不要写。
 4. **blocking 必须可复现**。附一条能跑的命令和"跑下去该看到什么"，自己先跑过。跑不出证据的降级到 warnings。
@@ -31,8 +31,9 @@ description: 代码审查技能。只读不改，把一次代码改动按固定�
 - `<DESIGN_FILE>` 设计定稿：数据形状、选定方案、实现约束（阶段 2 跳过的任务没有这一节，跳过即可）
 - `<DIFF_FILE>` 本次改动全文
 - `<FILES_FILE>` 改动文件清单
-- `<REVIEW_FILE>` 结论写入路径
 - 仓库根目录：用于 Read 原始文件
+
+**没有「结论写入路径」这个输入。** 你就是那个没有写权限的执行者，返回值是你唯一的交付通道。
 
 ## 流程
 
@@ -43,10 +44,10 @@ description: 代码审查技能。只读不改，把一次代码改动按固定�
 4. 对每个改动文件 Read 完整文件（不是只看 diff hunk）
 5. 按下面清单逐条过，命中才记；每条想进 blocking 的先跑一遍复现命令
 6. 给每条 warning 标 bucket：`consider` / `noted` / `dismissed`
-7. 写 `<REVIEW_FILE>`
-8. `python3 scripts/parse-review.py <REVIEW_FILE>` 自检一遍格式，INVALID 就修 JSON 再跑
-9. **校验快照**：`bash scripts/review-guard.sh check <TASK_DIR>`。返回非 0 = 审查期间工作区被改动了，本次审查作废，重来
-10. 返回一行：`VERDICT: PASS blocking=N` 或 `VERDICT: BLOCK blocking=N`
+7. **自检字段**：按下面「输出」的字段表逐项核对——blocking 每条都有 `file/line/issue/why_blocking/repro/expected_failure`，warnings 每条都有 `bucket`，`scope_drift` 即使是空也要写。环境允许执行命令时，可把 JSON 丢给判定器看一眼，不落盘：
+   `cat <<'JSON' | python3 scripts/parse-review.py -` … `JSON`
+8. **校验快照**：`bash scripts/review-guard.sh check <TASK_DIR>`。返回非 0 = 审查期间工作区被改动了，本次审查作废，重来
+9. **返回结论**：先给一段 ```` ```json ```` 代码块，然后单独一行 `VERDICT: PASS blocking=N` 或 `VERDICT: BLOCK blocking=N`。别的一律不写
 
 diff 超过 4000 行时：按文件逐个审，最后合并成一个 JSON，不要只审开头。
 
@@ -114,9 +115,12 @@ diff 超过 4000 行时：按文件逐个审，最后合并成一个 JSON，不�
 - 不要因为"代码能跑"就放过 P0。编译通过和逻辑正确是两件事。
 - 不要因为改动小就降低标准。小改动一样能崩。
 
-## 输出
+## 输出（返回值就是交付物）
 
-JSON 写入 `<REVIEW_FILE>`，字段固定，不要加别的字段：
+**不要写文件。** 你的返回值会被原样落盘、交给判定器，所以格式必须让脚本能直接吃：
+
+1. 一段 ```` ```json ```` 代码块，字段固定，不要加别的字段；
+2. 代码块之后单独一行 `VERDICT`。
 
 ```json
 {
@@ -138,7 +142,10 @@ JSON 写入 `<REVIEW_FILE>`，字段固定，不要加别的字段：
 }
 ```
 
+```
+VERDICT: PASS blocking=0
+```
+
 `repro` 是命令或最小复现步骤，`expected_failure` 是"照这条命令跑下去会看到什么"。两者缺一个，`scripts/parse-review.py` 就判 INVALID 打回重审 —— 所以宁可把没证据的条目放进 warnings，也不要硬凑 blocking。
 
-写完后返回一行：`VERDICT: PASS blocking=0` 或 `VERDICT: BLOCK blocking=3`。
-编排器会用 `scripts/parse-review.py` 校验这个文件，格式不对会被判 INVALID 重跑 —— 所以字段一个都不能省。
+JSON 前后可以有几句说明，但**不要给第二份结论、不要给修改补丁**。编排层只取第一个含 `blocking` 字段的 JSON 对象，其余全部丢弃。
