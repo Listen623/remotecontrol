@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 最小图标：一块屏幕 + 底座，够用即可，正式视觉等 UI 规划时再换 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,40h36a4,4 0 0 1 4,4v22a4,4 0 0 1 -4,4H36a4,4 0 0 1 -4,-4V44a4,4 0 0 1 4,-4z" />
+    <path
+        android:fillColor="#1F2933"
+        android:pathData="M38,44h32v18H38z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,70h12v6H48z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M40,76h28a2,2 0 0 1 0,4H40a2,2 0 0 1 0,-4z" />
+</vector>
