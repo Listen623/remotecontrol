@@ -1,0 +1,12 @@
+# 脚本必须保持 LF：CRLF 会让 shebang 在 Git Bash / WSL 下失效
+*.sh      text eol=lf
+*.py      text eol=lf
+*.md      text eol=lf
+.gitignore text eol=lf
+*.bat     text eol=crlf
+
+# 二进制不要做行尾转换
+*.jar     binary
+*.apk     binary
+*.png     binary
+*.jpg     binary

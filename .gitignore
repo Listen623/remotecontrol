@@ -1,0 +1,17 @@
+# feature-pipeline 运行产物（任务卡、diff、日志），不入库
+.workbuddy/pipeline/
+
+# 本地环境
+local.properties
+
+# 构建产物
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+*.apk
+*.aar
+
+# IDE
+.idea/
+*.iml
+.DS_Store
